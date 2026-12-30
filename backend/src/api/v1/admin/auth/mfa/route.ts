@@ -1,0 +1,22 @@
+import { z } from "zod";
+import { ApiError, limit, publicRoute } from "@/lib/http";
+import { getAdmin, startAdminSession } from "@/lib/session";
+import { decrypt } from "@/lib/crypto";
+import { totpStep } from "@/lib/totp";
+import { audit } from "@/lib/audit";
+import { db } from "@/lib/db";
+export const POST = publicRoute(async ({ req, body }) => {
+  const { code } = await body(z.object({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code.") }));
+  const s = await getAdmin(req.cookies.get("oc_admin"));
+  if (!s) throw new ApiError(401, "signed_out", "Log in again.");
+  limit(`adminmfa:${s.id}`, 8, 900);
+  const a = await db.one("SELECT totp_secret_enc FROM admin_users WHERE id = ?", [s.id]);
+  const step = a?.totp_secret_enc ? totpStep(decrypt(a.totp_secret_enc, `admin_users.totp:${s.id}`), code) : null;
+  const used = step && (await db.run("UPDATE admin_users SET totp_enabled = 1, totp_last_step = ? WHERE id = ? AND totp_last_step < ?", [step, s.id, step])).affectedRows;
+  if (!used) throw new ApiError(400, "bad_code", "That code is wrong or already used. Wait for the next one.");
+  await db.run("DELETE FROM admin_sessions WHERE id = ?", [s.sessionId]);
+  await audit(s.id, "admin.login", "admin_user", s.id);
+  const res = Response.json({ data: { ok: true } });
+  await startAdminSession(res, s.id, true);
+  return res;
+}, { name: "adminmfa", max: 30, seconds: 900 });

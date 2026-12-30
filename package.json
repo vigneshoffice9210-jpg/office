@@ -1,0 +1,23 @@
+{
+  "name": "officecrush",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OfficeCrush: where careers meet connections.",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "setup": "npm run setup -w backend",
+    "dev": "npm run dev -w backend",
+    "build": "npm run build -w frontend",
+    "start": "npm start -w backend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:seed": "npm run db:seed -w backend",
+    "admin:create": "npm run admin:create -w backend --",
+    "brand": "npm run brand -w frontend",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w backend",
+    "mobile": "npm --prefix mobile start"
+  }
+}

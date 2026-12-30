@@ -1,0 +1,3 @@
+import { Discover } from "@/components/discover";
+export const metadata = { title: "Discover" };
+export default function Page() { return <Discover />; }
